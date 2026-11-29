@@ -6,7 +6,7 @@ import { marked } from 'marked';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'dist');
 const json = async name => JSON.parse(await readFile(path.join(root, 'content', `${name}.json`), 'utf8'));
-const [site, publications, writing, software, media, structure] = await Promise.all(['site', 'publications', 'writing', 'software', 'media', 'structure'].map(json));
+const [site, news, publications, writing, software, media, structure] = await Promise.all(['site', 'news', 'publications', 'writing', 'software', 'media', 'structure'].map(json));
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const date = value => new Intl.DateTimeFormat('en', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${value.slice(0, 10)}T12:00:00Z`));
 const marginArt = ['left', 'right'].map(side => {
@@ -15,12 +15,13 @@ const marginArt = ['left', 'right'].map(side => {
 }).join('');
 const routes = [];
 const redirectRoutes = new Set();
+news.sort((a, b) => b.date.localeCompare(a.date));
 publications.sort((a, b) => b.year - a.year || (b.month || 0) - (a.month || 0));
 writing.sort((a, b) => b.date.localeCompare(a.date));
 media.sort((a, b) => b.date.localeCompare(a.date));
 
 function page({ title, description = site.description, route = '/', active = '', body, kind = '' }) {
-  const nav = [['/', 'About', 'about'], ['/#research', 'Research', 'research'], ['/publications/', 'Publications', 'publications'], ['/blog/', 'Writing', 'writing'], ['/#media', 'Media', 'media'], ['/cv/', 'CV', 'cv']];
+  const nav = [['/', 'About', 'about'], ['/#news', 'News', 'news'], ['/#research', 'Research', 'research'], ['/publications/', 'Publications', 'publications'], ['/#software', 'Software', 'software'], ['/blog/', 'Writing', 'writing'], ['/#media', 'Media', 'media'], ['/cv/', 'CV', 'cv']];
   const canonical = `${site.url}${route}`;
   const person = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Person', name: site.name, url: site.url, image: `${site.url}/assets/img/erik-hartman-headshot.jpg`, jobTitle: 'Computational biology PhD student and visiting research scholar', affiliation: [{ '@type': 'Organization', name: 'Lund University' }, { '@type': 'Organization', name: 'University of Pennsylvania' }], sameAs: [site.scholar, site.github, site.orcid, site.linkedin] }).replace(/</g, '\\u003c');
   return `<!doctype html>
@@ -52,8 +53,12 @@ function page({ title, description = site.description, route = '/', active = '',
   <header class="site-header wrap">
     <nav aria-label="Main navigation">${nav.map(([href, label, key]) => `<a href="${href}"${active === key ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
   </header>
+  ${route === '/' ? `<nav class="section-nav" aria-label="Homepage sections" data-section-nav hidden>
+    <a class="section-jump section-jump--previous" hidden><span class="section-jump-arrow" aria-hidden="true">↑</span><span class="section-jump-label"></span></a>
+    <a class="section-jump section-jump--next" hidden><span class="section-jump-label"></span><span class="section-jump-arrow" aria-hidden="true">↓</span></a>
+  </nav>` : ''}
   <main id="main" class="wrap">${body}</main>
-  <footer class="site-footer wrap" id="contact">
+  <footer class="site-footer wrap" id="contact"${route === '/' ? ' data-section-name="Contact"' : ''}>
     <div class="footer-intro"><h2>Contact</h2><a class="text-link" href="mailto:${esc(site.email)}">${esc(site.email)}</a></div>
     <div class="footer-links"><a href="${esc(site.scholar)}">Google Scholar</a><a href="${site.github}">GitHub</a><a href="${site.orcid}">ORCID</a><a href="${site.linkedin}">LinkedIn</a></div>
     <div class="footer-bottom"><span>© ${new Date().getUTCFullYear()} Erik Hartman</span><a href="/feed.xml">RSS / Atom</a></div>
@@ -117,6 +122,15 @@ function writingRow(post, level = 3) {
   return `<a class="writing-row" href="${esc(post.route)}"><time datetime="${esc(post.date.slice(0, 10))}">${date(post.date)}</time><div><h${level}>${esc(post.title)}</h${level}><p>${esc(post.description)}</p></div></a>`;
 }
 
+function newsCards(items, level = 3) {
+  return `<div class="news-list">${items.map(item => `
+    <a class="news-card" href="${esc(item.url)}">
+      <img src="${esc(item.image)}" width="96" height="96" alt="${esc(item.imageAlt)}" loading="lazy" decoding="async">
+      <div><h${level} class="news-card-title">${esc(item.title)}</h${level}><p>${esc(item.description)}</p></div>
+    </a>`).join('')}
+  </div>`;
+}
+
 function mediaRow(item) {
   const published = /^\d{4}$/.test(item.date) ? `<span>${esc(item.date)}</span>` : `<time datetime="${esc(item.date)}">${date(item.date)}</time>`;
   const language = item.language === 'Swedish' ? 'sv' : 'en';
@@ -142,18 +156,25 @@ for (const name of ['index.html', 'styles.css', 'quiz-parser.js', 'flashcards.js
 const selectedDois = ['10.48550/ARXIV.2511.09216', '10.1101/2025.01.20.633551', '10.1371/journal.pcbi.1013972', '10.1038/s41467-024-51589-y'];
 const selected = selectedDois.map(doi => publications.find(p => p.doi.toLowerCase() === doi.toLowerCase())).filter(Boolean);
 await emit('/', page({ active: 'about', body: `
-  <section class="hero" aria-labelledby="intro-title">
+  <section class="hero" id="about" aria-labelledby="intro-title" data-section-name="About">
     <div class="hero-copy"><h1 id="intro-title">Erik Hartman</h1><p class="hero-bio">I am a PhD student in computational biology at <a href="https://www.lunduniversity.lu.se/"><strong>Lund University</strong></a>, under <a href="https://portal.research.lu.se/en/persons/johan-malmstr%C3%B6m/">Prof. Johan Malmström</a> at the Faculty of Medicine. I am also co-supervised at the University of Pennsylvania by <a href="https://curf.upenn.edu/profile/cesar-de-la-fuente">César de la Fuente</a>, at Lund University’s Department of Statistics by <a href="https://portal.research.lu.se/en/persons/jonas-wallin/">Jonas Wallin</a>, and at the Faculty of Engineering (LTH) by <a href="https://portal.research.lu.se/en/persons/christian-antfolk/">Christian Antfolk</a>. I am currently at the <strong>University of Pennsylvania</strong>, working closely with César in the <a href="https://delafuentelab.seas.upenn.edu/">Machine Biology Group</a>. During my PhD, I also spent time at <a href="https://www.a-star.edu.sg/"><strong>A*STAR</strong></a> in Singapore, working with Peter J. Bond.</p><p class="hero-statement">${esc(site.focus).replace('encrypted peptides', '<strong>encrypted peptides</strong>')}</p></div>
-    <figure class="portrait"><img src="/assets/img/erik-hartman-headshot.jpg" width="1306" height="1205" alt="Erik Hartman" fetchpriority="high"></figure>
+    <figure class="portrait">
+      <img src="/assets/img/erik-hartman-headshot.jpg" width="1306" height="1205" alt="Erik Hartman" fetchpriority="high">
+      <figcaption class="portrait-caption"><svg width="25" height="25" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 25C13 24 7 17 9 4M3 10l6-6 5 7"/></svg>That's me!</figcaption>
+    </figure>
   </section>
-  <section class="research-section section" id="research" aria-labelledby="research-title">
+  <section class="section" id="news" aria-labelledby="news-title" data-section-name="News">
+    <div class="section-heading"><h2 id="news-title">News</h2><a href="/news/">Show all news</a></div>
+    ${newsCards(news.slice(0, 5))}
+  </section>
+  <section class="research-section section" id="research" aria-labelledby="research-title" data-section-name="Research">
     <h2 id="research-title">Research</h2>
     <div class="research-intro"><p>${esc(site.introduction)}</p></div>
     <div class="research-topics">${site.research.map(item => `<article class="research-topic"><div><h3>${esc(item.title)}</h3><p>${esc(item.description)}</p></div>${item.figure ? `<figure class="research-figure"><img src="${esc(item.figure.src)}" width="${Number(item.figure.width || 440)}" height="${Number(item.figure.height || 200)}" alt="${esc(item.figure.alt)}"><figcaption>${esc(item.figure.caption)}</figcaption></figure>` : ''}</article>`).join('')}</div>
     ${structureViewer()}
   </section>
-  <section class="section" aria-labelledby="work-title"><div class="section-heading"><h2 id="work-title">Selected publications</h2><a href="/publications/">All publications</a></div><div class="selected-publications">${selected.map(p => pubRow(p, true)).join('')}</div></section>
-  <section class="section" id="software" aria-labelledby="software-title">
+  <section class="section" id="publications" aria-labelledby="work-title" data-section-name="Publications"><div class="section-heading"><h2 id="work-title">Selected publications</h2><a href="/publications/">All publications</a></div><div class="selected-publications">${selected.map(p => pubRow(p, true)).join('')}</div></section>
+  <section class="section" id="software" aria-labelledby="software-title" data-section-name="Software">
     <div class="section-heading"><h2 id="software-title">Software</h2><a href="${esc(site.github)}">GitHub</a></div>
     <div class="software-grid">${software.map(item => `
       <a class="software-card" href="${esc(item.url)}">
@@ -162,8 +183,13 @@ await emit('/', page({ active: 'about', body: `
       </a>`).join('')}
     </div>
   </section>
-  <section class="section" aria-labelledby="writing-title"><div class="section-heading"><h2 id="writing-title">Writing</h2><a href="/blog/">All writing</a></div><div class="writing-list">${writing.slice(0, 3).map(post => writingRow(post)).join('')}</div></section>
-  <section class="section" id="media" aria-labelledby="media-title"><div class="section-heading"><h2 id="media-title">Media</h2></div><div class="media-list">${media.map(mediaRow).join('')}</div></section>
+  <section class="section" id="writing" aria-labelledby="writing-title" data-section-name="Writing"><div class="section-heading"><h2 id="writing-title">Writing</h2><a href="/blog/">All writing</a></div><div class="writing-list">${writing.slice(0, 3).map(post => writingRow(post)).join('')}</div></section>
+  <section class="section" id="media" aria-labelledby="media-title" data-section-name="Media"><div class="section-heading"><h2 id="media-title">Media</h2></div><div class="media-list">${media.map(mediaRow).join('')}</div></section>
+` }));
+
+await emit('/news/', page({ title: 'News', route: '/news/', description: 'Research and other updates from Erik Hartman.', body: `
+  <header class="page-intro"><h1>News</h1></header>
+  <div class="news-archive">${newsCards(news, 2)}</div>
 ` }));
 
 const years = [...new Set(publications.map(p => p.year))];

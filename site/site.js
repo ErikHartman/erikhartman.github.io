@@ -1,3 +1,45 @@
+const sectionNav = document.querySelector('[data-section-nav]');
+if (sectionNav) {
+  const sections = [...document.querySelectorAll('[data-section-name]')];
+  const previousLink = sectionNav.querySelector('.section-jump--previous');
+  const nextLink = sectionNav.querySelector('.section-jump--next');
+  let activeSection = -1;
+  let pendingFrame = null;
+
+  function updateSectionLink(link, section, direction) {
+    link.hidden = !section;
+    if (!section) return;
+    const name = section.dataset.sectionName;
+    link.href = `#${section.id}`;
+    link.querySelector('.section-jump-label').textContent = name;
+    link.setAttribute('aria-label', `${name} (${direction} section)`);
+  }
+
+  function updateSectionNav() {
+    pendingFrame = null;
+    if (!sectionNav.getClientRects().length) return;
+    const atBottom = window.scrollY > 0
+      && Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight;
+    const index = atBottom
+      ? sections.length - 1
+      : Math.max(0, sections.findLastIndex(section => section.getBoundingClientRect().top <= 72));
+    if (index === activeSection) return;
+    activeSection = index;
+    updateSectionLink(previousLink, sections[index - 1], 'previous');
+    updateSectionLink(nextLink, sections[index + 1], 'next');
+  }
+
+  function scheduleSectionNavUpdate() {
+    if (pendingFrame === null) pendingFrame = window.requestAnimationFrame(updateSectionNav);
+  }
+
+  sectionNav.hidden = false;
+  window.addEventListener('scroll', scheduleSectionNavUpdate, { passive: true });
+  window.addEventListener('resize', scheduleSectionNavUpdate);
+  window.addEventListener('pageshow', scheduleSectionNavUpdate);
+  updateSectionNav();
+}
+
 const filters = document.querySelector('[data-publication-filters]');
 if (filters) {
   filters.hidden = false;
