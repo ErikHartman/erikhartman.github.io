@@ -1,5 +1,21 @@
 [
   {
+    "title": "Att knäcka cellens kod: krypterade peptider med Erik Hartman",
+    "url": "https://open.spotify.com/episode/7xU6nZ3ZUWpSqnkH0SIKC0",
+    "outlet": "På tal om universum",
+    "date": "2026-11-29",
+    "type": "Podcast",
+    "language": "Swedish",
+    "description": "A conversation about encrypted peptides, the intersection of biology and math, and artificial intelligence in research.",
+    "image": {
+      "src": "/figures/news/speaking-of-the-universe.webp",
+      "alt": "Cover art for the På tal om universum episode with Erik Hartman",
+      "width": 792,
+      "height": 792,
+      "credit": "Cover art: På tal om universum"
+    }
+  },
+  {
     "title": "Accelerating antibiotic discovery with ChatGPT",
     "url": "https://openai.com/index/accelerating-antibiotic-discovery/",
     "outlet": "OpenAI",
