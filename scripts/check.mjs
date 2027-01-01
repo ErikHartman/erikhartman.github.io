@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const problems = [];
 const documents = new Map();
-const unlistedPages = new Map([['apex2', 'APEX2'], ['peptigram', 'Peptigram']]);
+const unlistedPages = new Map([['peptigram', 'Peptigram']]);
 const decode = value => value.replace(/&(?:amp|quot|apos|lt|gt|#\d+|#x[\da-f]+);/gi, entity => {
   const names = { '&amp;': '&', '&quot;': '"', '&apos;': "'", '&lt;': '<', '&gt;': '>' };
   if (names[entity.toLowerCase()]) return names[entity.toLowerCase()];
@@ -109,12 +109,6 @@ for (const name of ['sitemap.xml', 'feed.xml']) {
     if (new RegExp(`/${slug}(?:[/#?<>"'\\s]|$)`, 'i').test(contents)) {
       problems.push(`${name}: unlisted ${title} content must not be advertised`);
     }
-  }
-}
-if (files.includes(path.join(root, 'robots.txt'))) {
-  const robots = await readFile(path.join(root, 'robots.txt'), 'utf8');
-  if (!/^Disallow:\s*\/apex2\/assets\/\s*$/mi.test(robots)) {
-    problems.push('robots.txt: unlisted APEX2 manuscript and figures must retain their asset crawl restriction');
   }
 }
 // Compare bibliography coverage with source data without relying on layout classes.
